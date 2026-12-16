@@ -28,3 +28,14 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Galti Guru architecture rules
+
+- **Maths decides, AI explains.** `src/lib/tutor/check.ts` (mathjs, deterministic) finds the wrong line; the model only transcribes, models the problem and words the feedback. Why: the wrong step must be verified, not an LLM opinion.
+- **Every solved problem is verified** by substituting the model's solution into its equations (`verifySolution`) before an attempt is saved. Why: unverified answers must never drive tutoring.
+- **Answers live in `attempt_secrets`, service role only.** `attempts`, `turns` and secrets are written only in `src/lib/tutor/service.server.ts`; the browser has SELECT only. Why: students must not be able to read answers or fake try/hint counts.
+- **The reveal gate is `canReveal` in `src/lib/tutor/rules.ts`, enforced in `revealAnswer` on the server**, and all tutor text passes `leaksAnswer` before it is stored. Why: jailbreaks of the model must not leak answers.
+- **Misconceptions are a fixed tag list** in `rules.ts`; teacher counts are SQL aggregates (`class_misconceptions`). Why: stable clusters without extra AI calls.
+- **Role, class creation and joining go through SQL functions** (`choose_role`, `create_class`, `join_class`). Why: no direct client writes to roles or membership.
+- **No Redis**: all state is in the Lovable Cloud Postgres database. Why: this stack has no Redis and the app does not need a cache.
+- Photos and audio are sent to the AI and not stored. Why: less private data kept.
